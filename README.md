@@ -54,7 +54,7 @@ cmake --build build
 
 Once the compilation succeeds, the self-contained `beautiful_shell` executable will be generated in the `build` directory. Move this binary to `~/.beautiful_shell/bin/`.
 
-Linux release binaries published from CI are fully static musl builds (Alpine). Do not enable `-DBSHELL_STATIC=ON` on a glibc host — NSS/`getpwuid` will fail at runtime.
+Linux release binaries published from CI are fully static musl builds (Alpine). Do not enable `-DBSHELL_STATIC=ON` on a glibc host — NSS/`getpwuid` will fail at runtime. On musl or sssd/LDAP hosts (for example JupyterHub) where `getpwuid` cannot resolve the account, the prompt falls back to `$USER` / `$LOGNAME` (then `getlogin_r`) so the username still appears.
 
 
 ## Configuration File (`~/.config/beautiful_shell/config`)
