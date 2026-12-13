@@ -12,10 +12,27 @@
 
 enum class row_role { First, Middle, Last };
 
+/* Prefer NSS/passwd; fall back to env / login name when musl-static or
+ * sssd/NSS is unavailable (common on JupyterHub and LDAP notebooks). */
 inline std::string get_username() {
     struct passwd *pw = getpwuid(geteuid());
-    if (pw == NULL) return "[unknown user]";
-    return std::string(pw->pw_name);
+    if (pw != nullptr && pw->pw_name != nullptr && pw->pw_name[0] != '\0') {
+        return std::string(pw->pw_name);
+    }
+
+    for (const char* key : {"USER", "LOGNAME"}) {
+        const char* val = std::getenv(key);
+        if (val != nullptr && val[0] != '\0') {
+            return std::string(val);
+        }
+    }
+
+    char login_buf[256];
+    if (getlogin_r(login_buf, sizeof(login_buf)) == 0 && login_buf[0] != '\0') {
+        return std::string(login_buf);
+    }
+
+    return "[unknown user]";
 }
 
 inline std::string get_hostname() {
