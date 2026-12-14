@@ -14,7 +14,7 @@ endif()
 # Linux release builds use musl via Alpine, where fully static linking is safe.
 option(BSHELL_STATIC "Statically link the final executable (portable release builds)" OFF)
 
-# Version comes from git tags (v*), not a hardcoded PROJECT_VERSION: on a release
+# Version comes from git tags (v*): on a release
 # tag describe is exact (v1.2.0); between tags it is v1.1.0-N-gHASH[+dirty].
 set(BSHELL_VERSION "0.0.0-unknown")
 find_package(Git QUIET)
