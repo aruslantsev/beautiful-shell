@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15)
-project(beautiful_shell VERSION 1.1.0 LANGUAGES CXX C)
+project(beautiful_shell LANGUAGES CXX C)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -13,6 +13,25 @@ endif()
 # -static + glibc breaks NSS/getpwuid (username lookup fails at runtime).
 # Linux release builds use musl via Alpine, where fully static linking is safe.
 option(BSHELL_STATIC "Statically link the final executable (portable release builds)" OFF)
+
+# Version comes from git tags (v*), not a hardcoded PROJECT_VERSION: on a release
+# tag describe is exact (v1.2.0); between tags it is v1.1.0-N-gHASH[+dirty].
+set(BSHELL_VERSION "0.0.0-unknown")
+find_package(Git QUIET)
+if(Git_FOUND)
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" describe --tags --dirty --always --match "v*"
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+        OUTPUT_VARIABLE _bshell_git_describe
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_QUIET
+        RESULT_VARIABLE _bshell_git_describe_rc
+    )
+    if(_bshell_git_describe_rc EQUAL 0 AND NOT _bshell_git_describe STREQUAL "")
+        set(BSHELL_VERSION "${_bshell_git_describe}")
+    endif()
+endif()
+message(STATUS "beautiful_shell version: ${BSHELL_VERSION}")
 
 include(FetchContent)
 include(ExternalProject)
@@ -94,7 +113,7 @@ add_dependencies(git2_static libgit2_project)
 add_executable(beautiful_shell main.cpp)
 
 target_compile_definitions(beautiful_shell PRIVATE
-    BSHELL_VERSION="${PROJECT_VERSION}"
+    BSHELL_VERSION="${BSHELL_VERSION}"
 )
 
 if(BSHELL_ARCH_FLAGS)
