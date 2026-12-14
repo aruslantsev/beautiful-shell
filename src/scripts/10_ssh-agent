@@ -26,7 +26,14 @@ if [ "${_BS_RUN_SSH_AGENT:-0}" -eq 1 ]; then
 			export SSH_AGENT_PID="${_bs_saved_pid}"
 		else
 			if [ "${_bs_agent_alive}" -eq 1 ]; then
-				_bs_comm=$(ps -p "${_bs_saved_pid}" -o comm= 2>/dev/null || true)
+				# Prefer /proc (Linux/busybox); fall back to ps on macOS/FreeBSD.
+				if [ -r "/proc/${_bs_saved_pid}/comm" ]; then
+					_bs_comm=$(tr -d '\n' < "/proc/${_bs_saved_pid}/comm")
+				elif [ -r "/proc/${_bs_saved_pid}/cmdline" ]; then
+					_bs_comm=$(tr '\0' ' ' < "/proc/${_bs_saved_pid}/cmdline")
+				else
+					_bs_comm=$(ps -p "${_bs_saved_pid}" -o comm= 2>/dev/null || true)
+				fi
 				case "${_bs_comm}" in
 					*ssh-agent*)
 						__bs_print_warn "ssh-agent pid ${_bs_saved_pid} is alive but socket $SOCKET is missing; stopping it."
