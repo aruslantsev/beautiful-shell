@@ -1,16 +1,33 @@
 if [ "${_BS_CONDA_INIT:-0}" -eq 1 ]; then
 	case "${_BS_SHELL_NAME}" in
 		bash|zsh)
-			if [ -d "${HOME}/miniconda3" ]; then
-				eval "$("${HOME}/miniconda3/bin/conda" shell."${_BS_SHELL_NAME}" hook)"
+			_bs_conda_bin=""
+			for _bs_conda_prefix in \
+				"${HOME}/miniconda3" \
+				"${HOME}/anaconda3" \
+				"${HOME}/mambaforge" \
+				"${HOME}/miniforge3"
+			do
+				if [ -x "${_bs_conda_prefix}/bin/conda" ]; then
+					_bs_conda_bin="${_bs_conda_prefix}/bin/conda"
+					break
+				fi
+			done
+
+			if [ -n "${_bs_conda_bin}" ]; then
+				eval "$("${_bs_conda_bin}" shell."${_BS_SHELL_NAME}" hook)"
 				conda deactivate
 
-				if [ ! -f "${HOME}/.condarc" ]; then
-					__bs_print_warn "${HOME}/.condarc is missing, creating it now"
-					touch "${HOME}/.condarc"
+				if [ -f "${HOME}/.condarc" ]; then
+					if ! grep -i "changeps1:[[:space:]]*false" "${HOME}/.condarc" > /dev/null; then
+						conda config --set changeps1 False
+					fi
+				else
+					__bs_print_warn "${HOME}/.condarc is missing; setting changeps1 False"
+					conda config --set changeps1 False
 				fi
-				grep -i "changeps1:[[:space:]]*false" "${HOME}/.condarc" > /dev/null || conda config --set changeps1 False
 			fi
+			unset _bs_conda_bin _bs_conda_prefix
 			;;
 	esac
 fi

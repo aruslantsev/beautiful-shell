@@ -17,18 +17,37 @@ esac
 if [ -n "${_BS_SHELL_NAME}" ]; then  # Supported shell. Can't use exit here
 	# Change it only if you know what you are doing
 	_BS_PATH_PREFIX="${HOME}/.beautiful_shell"
-	case ":${PATH}:" in
-		*":${_BS_PATH_PREFIX}/bin:"*) ;;
-		*) PATH="${PATH}:${_BS_PATH_PREFIX}/bin" ;;
-	esac
 
-	. "${_BS_PATH_PREFIX}/scripts/messages"
+	if [ ! -d "${_BS_PATH_PREFIX}" ] || [ ! -d "${_BS_PATH_PREFIX}/scripts" ]; then
+		echo "beautiful_shell: missing install tree at ${_BS_PATH_PREFIX}" >&2
+		unset _BS_SHELL_NAME _BS_PATH_PREFIX
+	else
+		case ":${PATH}:" in
+			*":${_BS_PATH_PREFIX}/bin:"*) ;;
+			*) PATH="${PATH}:${_BS_PATH_PREFIX}/bin" ;;
+		esac
+		export PATH
 
-	. "${_BS_PATH_PREFIX}/scripts/initialize"
-	. "${_BS_PATH_PREFIX}/scripts/00_path"
-	. "${_BS_PATH_PREFIX}/scripts/02_aliases"
-	. "${_BS_PATH_PREFIX}/scripts/03_environment"
-	. "${_BS_PATH_PREFIX}/scripts/10_ssh-agent"
-	. "${_BS_PATH_PREFIX}/scripts/20_history"
-	. "${_BS_PATH_PREFIX}/scripts/30_devtools"
+		# Source a bootloader module if present; warn and continue if missing.
+		__bs_source_module() {
+			if [ -f "$1" ]; then
+				. "$1"
+			elif command -v __bs_print_err >/dev/null 2>&1; then
+				__bs_print_err "Missing bootloader module: $1"
+			else
+				echo "beautiful_shell: missing bootloader module: $1" >&2
+			fi
+		}
+
+		__bs_source_module "${_BS_PATH_PREFIX}/scripts/messages"
+		__bs_source_module "${_BS_PATH_PREFIX}/scripts/initialize"
+		__bs_source_module "${_BS_PATH_PREFIX}/scripts/00_path"
+		__bs_source_module "${_BS_PATH_PREFIX}/scripts/02_aliases"
+		__bs_source_module "${_BS_PATH_PREFIX}/scripts/03_environment"
+		__bs_source_module "${_BS_PATH_PREFIX}/scripts/10_ssh-agent"
+		__bs_source_module "${_BS_PATH_PREFIX}/scripts/20_history"
+		__bs_source_module "${_BS_PATH_PREFIX}/scripts/30_devtools"
+
+		unset -f __bs_source_module 2>/dev/null || true
+	fi
 fi

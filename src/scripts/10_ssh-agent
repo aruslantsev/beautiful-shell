@@ -1,44 +1,84 @@
-if [ "${_BS_RUN_SSH_AGENT:-1}" -eq 1 ]; then
-	if [ -d "${HOME}/.ssh" ]; then
+if [ "${_BS_RUN_SSH_AGENT:-0}" -eq 1 ]; then
+	_bs_ssh_ok=1
+
+	if [ ! -d "${HOME}/.ssh" ]; then
+		__bs_print_info "Creating ${HOME}/.ssh (mode 700)"
+		if ! mkdir -p -m 700 "${HOME}/.ssh"; then
+			__bs_print_err "Could not create ${HOME}/.ssh; ssh-agent failed to start"
+			_bs_ssh_ok=0
+		fi
+	fi
+
+	if [ "${_bs_ssh_ok}" -eq 1 ]; then
 		unset SSH_ASKPASS
 		SOCKET="${HOME}/.ssh/ssh-agent.sock"
-		# Escape regex metacharacters so pgrep -f matches the path literally.
-		# (A bare "ssh-agent" also hits helpers whose environment contains
-		# SSH_AUTH_SOCK=.../ssh-agent.sock, e.g. Cursor.)
-		_bs_sock_re=$(printf '%s' "$SOCKET" | sed 's/[.[\*^$()+?{|]/\\&/g')
-		_bs_agent_pids=$(pgrep -u "$USER" -f "ssh-agent.*${_bs_sock_re}" 2>/dev/null)
-		_bs_pgrep_status=$?
-		if [ "${_bs_pgrep_status}" -ge 2 ]; then
-			__bs_print_warn "Could not query ssh-agent processes; leaving socket unchanged."
-			export SSH_AUTH_SOCK="$SOCKET"
-		else
-			_bs_n_agents=$(printf '%s' "${_bs_agent_pids}" | grep -c . || true)
+		PIDFILE="${HOME}/.ssh/ssh-agent.pid"
 
-			if [ "${_bs_n_agents}" -eq 0 ] && [ -S "$SOCKET" ]; then
-				__bs_print_warn "No ssh-agent is running for socket $SOCKET but socket exists. Removing it."
-				rm "$SOCKET"
+		_bs_agent_alive=0
+		_bs_saved_pid=""
+		if [ -f "$PIDFILE" ]; then
+			_bs_saved_pid=$(tr -d ' \t\r\n' < "$PIDFILE" 2>/dev/null || true)
+			if [ -n "${_bs_saved_pid}" ] && kill -0 "${_bs_saved_pid}" 2>/dev/null; then
+				_bs_agent_alive=1
 			fi
+		fi
 
-			if [ "${_bs_n_agents}" -ne 0 ] && [ ! -S "$SOCKET" ]; then
-				__bs_print_warn "Socket does not exist but ssh-agent is running."
+		if [ "${_bs_agent_alive}" -eq 0 ]; then
+			if [ -S "$SOCKET" ] || [ -f "$PIDFILE" ]; then
+				__bs_print_warn "Stale ssh-agent socket/pid for $SOCKET; removing."
+				rm -f "$SOCKET" "$PIDFILE"
 			fi
+		elif [ ! -S "$SOCKET" ]; then
+			# Live PID but no socket: agent is useless; stop it before we recreate.
+			_bs_comm=$(ps -p "${_bs_saved_pid}" -o comm= 2>/dev/null || true)
+			case "${_bs_comm}" in
+				*ssh-agent*)
+					__bs_print_warn "ssh-agent pid ${_bs_saved_pid} is alive but socket $SOCKET is missing; stopping it."
+					kill "${_bs_saved_pid}" 2>/dev/null || true
+					sleep 1
+					if kill -0 "${_bs_saved_pid}" 2>/dev/null; then
+						kill -9 "${_bs_saved_pid}" 2>/dev/null || true
+					fi
+					;;
+				*)
+					__bs_print_warn "Pid ${_bs_saved_pid} from ${PIDFILE} is not ssh-agent (${_bs_comm:-unknown}); not killing."
+					;;
+			esac
+			rm -f "$SOCKET" "$PIDFILE"
+			_bs_agent_alive=0
+			_bs_saved_pid=""
+			unset _bs_comm
+		fi
 
-			if [ ! -S "$SOCKET" ]; then
-				__bs_print_info "Starting ssh-agent"
-				ssh-agent -a "$SOCKET" > /dev/null
-				_bs_agent_pids=$(pgrep -u "$USER" -f "ssh-agent.*${_bs_sock_re}" 2>/dev/null)
+		if [ "${_bs_agent_alive}" -eq 0 ]; then
+			__bs_print_info "Starting ssh-agent"
+			# OpenSSH prints bourne exports; keep SSH_AGENT_PID from eval and persist it.
+			if ! eval "$(ssh-agent -a "$SOCKET")"; then
+				__bs_print_warn "ssh-agent failed to start; not exporting agent variables."
+				unset SSH_AUTH_SOCK SSH_AGENT_PID
+			elif [ ! -S "$SOCKET" ] || [ -z "${SSH_AGENT_PID:-}" ]; then
+				__bs_print_warn "ssh-agent did not create a usable socket/pid; not exporting agent variables."
+				unset SSH_AUTH_SOCK SSH_AGENT_PID
+				rm -f "$SOCKET" "$PIDFILE"
+			else
+				export SSH_AUTH_SOCK="$SOCKET"
+				printf '%s\n' "${SSH_AGENT_PID}" > "$PIDFILE"
+				chmod 600 "$PIDFILE" 2>/dev/null || true
+
 				if [ ! -f "${HOME}/.ssh/config" ]; then
 					__bs_print_warn "${HOME}/.ssh/config does not exist, creating..."
 					touch "${HOME}/.ssh/config"
+					chmod 600 "${HOME}/.ssh/config" 2>/dev/null || true
 				fi
-				grep "AddKeysToAgent[[:space:]]yes" "${HOME}/.ssh/config" > /dev/null || __bs_print_info 'Insert "AddKeysToAgent yes" into your ~/.ssh/config'
+				grep "AddKeysToAgent[[:space:]]yes" "${HOME}/.ssh/config" > /dev/null || \
+					__bs_print_info 'Insert "AddKeysToAgent yes" into your ~/.ssh/config'
 			fi
-
+		else
 			export SSH_AUTH_SOCK="$SOCKET"
-			export SSH_AGENT_PID=$(printf '%s\n' "${_bs_agent_pids}" | head -n1)
+			export SSH_AGENT_PID="${_bs_saved_pid}"
 		fi
-		unset SOCKET _bs_sock_re _bs_agent_pids _bs_pgrep_status _bs_n_agents
-	else
-		__bs_print_err "Directory ${HOME}/.ssh does not exist. ssh-agent failed to start"
+
+		unset SOCKET PIDFILE _bs_agent_alive _bs_saved_pid
 	fi
+	unset _bs_ssh_ok
 fi
