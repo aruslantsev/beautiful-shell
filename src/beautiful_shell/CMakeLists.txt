@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15)
-project(beautiful_shell CXX C)
+project(beautiful_shell VERSION 1.1.0 LANGUAGES CXX C)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -92,6 +92,10 @@ set_target_properties(git2_static PROPERTIES
 
 add_dependencies(git2_static libgit2_project)
 add_executable(beautiful_shell main.cpp)
+
+target_compile_definitions(beautiful_shell PRIVATE
+    BSHELL_VERSION="${PROJECT_VERSION}"
+)
 
 if(BSHELL_ARCH_FLAGS)
     target_compile_options(beautiful_shell PRIVATE ${BSHELL_ARCH_FLAGS})

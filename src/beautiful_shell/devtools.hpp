@@ -40,7 +40,8 @@ public:
             result = "Conda: " + std::string(conda_env) + ".";
         }
         std::string active_color = pick_theme_color(cfg, color_dark, color_light);
-        return Colorizer::paint(result, active_color, ctx.shell, cfg.use_colors);
+        return Colorizer::paint(
+            escape_prompt_text(result, ctx.shell), active_color, ctx.shell, cfg.use_colors);
     }
 };
 
@@ -57,7 +58,8 @@ public:
             result = "ESP IDF: " + std::string(esp_env) + ".";
         }
         std::string active_color = pick_theme_color(cfg, color_dark, color_light);
-        return Colorizer::paint(result, active_color, ctx.shell, cfg.use_colors);
+        return Colorizer::paint(
+            escape_prompt_text(result, ctx.shell), active_color, ctx.shell, cfg.use_colors);
     }
 };
 
@@ -158,23 +160,16 @@ public:
 
                 if (has_staged)    flags += "+";
                 if (has_unstaged)  flags += "*";
-                if (has_untracked) flags += (ctx.shell == shell::ZSH) ? "%%" : "%";
+                if (has_untracked) flags += "%";
             }
         }
         if (!flags.empty()) {
             flags = " [" + flags + "]";
         }
 
-        if (ctx.shell == shell::ZSH) {
-            size_t pos = 0;
-            while ((pos = branch_name.find("%", pos)) != std::string::npos) {
-                branch_name.replace(pos, 1, "%%");
-                pos += 2;
-            }
-        }
-
         std::string result = "Git: " + branch_name + flags + ".";
         std::string active_color = pick_theme_color(cfg, color_dark, color_light);
-        return Colorizer::paint(result, active_color, ctx.shell, cfg.use_colors);
+        return Colorizer::paint(
+            escape_prompt_text(result, ctx.shell), active_color, ctx.shell, cfg.use_colors);
     }
 };

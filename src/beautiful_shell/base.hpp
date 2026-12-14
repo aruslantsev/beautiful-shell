@@ -82,13 +82,18 @@ public:
         uid_t uid = geteuid();
         std::string username = get_username();
         if (uid == 0 && !cfg.show_root_username) {
-            username = "";
+            username.clear();
         }
         std::string hostname = get_hostname();
 
+        std::string identity = username.empty()
+            ? hostname
+            : username + "@" + hostname;
+
         std::string active_color = pick_theme_color(cfg, color_dark, color_light);
         if (uid == 0) active_color = color_root;
-        return Colorizer::paint(username + "@" + hostname, active_color, ctx.shell, cfg.use_colors);
+        return Colorizer::paint(
+            escape_prompt_text(identity, ctx.shell), active_color, ctx.shell, cfg.use_colors);
     }
 };
 
@@ -116,7 +121,9 @@ private:
 public:
     std::string render(const BSContext &ctx, const BSSettings &cfg) const override {
         std::string active_color = pick_theme_color(cfg, color_dark, color_light);
-        return Colorizer::paint(current_path_display(), active_color, ctx.shell, cfg.use_colors);
+        return Colorizer::paint(
+            escape_prompt_text(current_path_display(), ctx.shell),
+            active_color, ctx.shell, cfg.use_colors);
     }
 };
 
@@ -174,6 +181,7 @@ public:
 
 inline std::string set_window_title(shell s) {
     std::string title_text = get_username() + "@" + get_hostname() + ":" + current_path_display();
+    title_text = escape_prompt_text(title_text, s);
     switch (s) {
         case shell::BASH:
             return "\001\033]0;" + title_text + "\007\002";
