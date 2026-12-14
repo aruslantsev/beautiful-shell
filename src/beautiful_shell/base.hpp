@@ -92,8 +92,7 @@ public:
 
         std::string active_color = pick_theme_color(cfg, color_dark, color_light);
         if (uid == 0) active_color = color_root;
-        return Colorizer::paint(
-            escape_prompt_text(identity, ctx.shell), active_color, ctx.shell, cfg.use_colors);
+        return Colorizer::paint(escape_prompt_text(identity, ctx.shell), active_color, ctx.shell, cfg.use_colors);
     }
 };
 
@@ -121,9 +120,7 @@ private:
 public:
     std::string render(const BSContext &ctx, const BSSettings &cfg) const override {
         std::string active_color = pick_theme_color(cfg, color_dark, color_light);
-        return Colorizer::paint(
-            escape_prompt_text(current_path_display(), ctx.shell),
-            active_color, ctx.shell, cfg.use_colors);
+        return Colorizer::paint(escape_prompt_text(current_path_display(), ctx.shell), active_color, ctx.shell, cfg.use_colors);
     }
 };
 

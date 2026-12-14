@@ -40,8 +40,7 @@ public:
             result = "Conda: " + std::string(conda_env) + ".";
         }
         std::string active_color = pick_theme_color(cfg, color_dark, color_light);
-        return Colorizer::paint(
-            escape_prompt_text(result, ctx.shell), active_color, ctx.shell, cfg.use_colors);
+        return Colorizer::paint(escape_prompt_text(result, ctx.shell), active_color, ctx.shell, cfg.use_colors);
     }
 };
 
@@ -58,8 +57,7 @@ public:
             result = "ESP IDF: " + std::string(esp_env) + ".";
         }
         std::string active_color = pick_theme_color(cfg, color_dark, color_light);
-        return Colorizer::paint(
-            escape_prompt_text(result, ctx.shell), active_color, ctx.shell, cfg.use_colors);
+        return Colorizer::paint(escape_prompt_text(result, ctx.shell), active_color, ctx.shell, cfg.use_colors);
     }
 };
 
@@ -169,7 +167,6 @@ public:
 
         std::string result = "Git: " + branch_name + flags + ".";
         std::string active_color = pick_theme_color(cfg, color_dark, color_light);
-        return Colorizer::paint(
-            escape_prompt_text(result, ctx.shell), active_color, ctx.shell, cfg.use_colors);
+        return Colorizer::paint(escape_prompt_text(result, ctx.shell), active_color, ctx.shell, cfg.use_colors);
     }
 };

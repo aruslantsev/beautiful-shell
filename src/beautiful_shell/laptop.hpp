@@ -161,7 +161,6 @@ public:
             active_color = RED;
         }
 
-        return Colorizer::paint(
-            escape_prompt_text(result, ctx.shell), active_color, ctx.shell, cfg.use_colors);
+        return Colorizer::paint(escape_prompt_text(result, ctx.shell), active_color, ctx.shell, cfg.use_colors);
     }
 };
