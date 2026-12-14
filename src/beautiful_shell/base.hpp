@@ -164,14 +164,6 @@ public:
 };
 
 
-/*
-# ┌─┬─┐
-# │ │ │
-# ├─┼─┤
-# │ │ │
-# └─┴─┘
-*/
-
 inline std::string set_window_title(shell s) {
     std::string title_text = get_username() + "@" + get_hostname() + ":" + current_path_display();
     switch (s) {

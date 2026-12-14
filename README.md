@@ -99,7 +99,7 @@ battery_hide_percent = 80   # Hide the battery block if charged above this thres
 
 ## Shell Bootloader Framework
 
-`beautiful_shell` utilizes a modular shell bootloader framework situated at `~/.beautiful_shell/`. This structure maximizes shell startup execution speeds while parsing user settings cleanly out of framework cores.
+`beautiful_shell` utilizes a modular shell bootloader framework situated at `~/.beautiful_shell/`. This structure maximizes shell startup execution speeds while parsing user settings cleanly out of framework cores. Missing install trees or individual script modules are skipped with a warning so a broken partial install does not abort the whole shell RC. Side effects such as `ssh-agent` only run after a successful `beautiful_shell init` (script-side defaults stay inert if the binary is absent).
 
 ### Directory Layout
 Place the accompanying script suites within the following path distribution:
@@ -140,8 +140,9 @@ The framework attempts to discover and source custom user-space dotfiles seamles
 ## Advanced Shell Automation Modules
 
 ### Automated Static `ssh-agent` Socket (`scripts/10_ssh-agent`)
-* **Condition:** Activates if `_BS_RUN_SSH_AGENT=1` and a local `~/.ssh` directory is found.
+* **Condition:** Activates if `_BS_RUN_SSH_AGENT=1` (set by `beautiful_shell init` from config; without init the script default is off).
 * **Features:**
+  * **Home bootstrap:** Creates `~/.ssh` with mode `700` when missing instead of failing outright.
   * **Dead Descriptor Guard:** Automatically detects and purges orphaned socket references (`~/.ssh/ssh-agent.sock`) if a previous terminal host window or system session crashed unexpectedly.
   * **Persistent Shared Sock:** Links all split shells, multiplexer windows (`tmux`/`screen`), and active parent contexts to a single, static UNIX socket file. Passphrases only need to be input **once** per OS lifecycle boot.
   * **Config Auditor:** Automatically checks your `~/.ssh/config` architecture and alerts you with a warning if the `AddKeysToAgent yes` parameter is missing.
@@ -153,10 +154,10 @@ The framework attempts to discover and source custom user-space dotfiles seamles
   * **Sh / Ash:** Reroutes the `$HISTFILE` destination securely to `/dev/null`.
 
 ### Conda Sandbox Isolation (`scripts/30_devtools`)
-* **Condition:** Activates if `_BS_CONDA_INIT=1` and a `~/miniconda3` installation directory exists.
+* **Condition:** Activates if `_BS_CONDA_INIT=1` and a Conda install is found under one of: `~/miniconda3`, `~/anaconda3`, `~/mambaforge`, `~/miniforge3` (first match wins).
 * **Features:**
-  * Automates Miniconda initialization hooks using real-time environment evaluation.
-  * **Visual Layout Overrides Control:** Configures your local `~/.condarc` dynamically to enforce `changeps1: False`. This prevents the default Python virtualenv wrapper from forcefully injecting the bulky raw `(base)` text prefix into your command line, allowing your `beautiful_shell` binary module to elegantly format it instead.
+  * Automates Conda initialization hooks using real-time environment evaluation.
+  * **Visual Layout Overrides Control:** Sets `changeps1: False` via `conda config` only when it is not already present in `~/.condarc`. This prevents the default Python virtualenv wrapper from forcefully injecting the bulky raw `(base)` text prefix into your command line, allowing your `beautiful_shell` binary module to elegantly format it instead.
 
 
 ## Shell Integration Deployment
