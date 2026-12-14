@@ -151,16 +151,16 @@ public:
             state_sym = "";
         }
 
-        std::string result = "Bat: " + std::to_string(percentage) + ((ctx.shell == shell::ZSH) ? "%%" : "%") + state_sym + ".";
-        
+        std::string result = "Bat: " + std::to_string(percentage) + "%" + state_sym + ".";
+
         std::string active_color = pick_theme_color(cfg, color_dark, color_light);
-        
+
         if ((is_charging || is_not_charging) && percentage > cfg.battery_hide_percent) return "";
-        
+
         if (percentage <= cfg.battery_warn_percent && !is_charging && !is_not_charging) {
             active_color = RED;
         }
 
-        return Colorizer::paint(result, active_color, ctx.shell, cfg.use_colors);
+        return Colorizer::paint(escape_prompt_text(result, ctx.shell), active_color, ctx.shell, cfg.use_colors);
     }
 };

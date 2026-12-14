@@ -80,6 +80,18 @@ public:
 };
 
 
+/* zsh treats bare % in PROMPT as a prompt escape; double it in user text. */
+inline std::string escape_prompt_text(const std::string& text, shell s) {
+    if (s != shell::ZSH) return text;
+    std::string out = text;
+    size_t pos = 0;
+    while ((pos = out.find('%', pos)) != std::string::npos) {
+        out.replace(pos, 1, "%%");
+        pos += 2;
+    }
+    return out;
+}
+
 class Colorizer {
 public:
     static std::string paint(const std::string& text, const std::string& ansi_code, shell s, bool use_colors) {

@@ -68,6 +68,29 @@ inline BSSettings load_settings() {
 }
 
 
+#ifndef BSHELL_VERSION
+#define BSHELL_VERSION "0.0.0"
+#endif
+
+static void print_version() {
+    std::cout << "beautiful_shell " << BSHELL_VERSION << "\n";
+}
+
+static void print_help() {
+    std::cout
+        << "Usage: beautiful_shell [options]\n"
+        << "       beautiful_shell init <bash|zsh|posix>\n"
+        << "\n"
+        << "Options:\n"
+        << "  --shell <bash|zsh|posix>   Prompt escaping style (default: posix)\n"
+        << "  --time <seconds>           Previous command duration\n"
+        << "  --pipestatus <codes...>    Exit codes from the last pipeline\n"
+        << "  --jobs <count>             Background job count\n"
+        << "  --shlvl <level>            Shell nesting level\n"
+        << "  -h, --help                 Show this help and exit\n"
+        << "  -V, --version              Show version and exit\n";
+}
+
 BSContext parse_args(int argc, char* argv[]) {
     BSContext ctx;
     for (int i = 1; i < argc; ++i) {
@@ -119,6 +142,18 @@ BSContext parse_args(int argc, char* argv[]) {
 
 
 int main(int argc, char* argv[]) {
+    for (int i = 1; i < argc; ++i) {
+        std::string arg = argv[i];
+        if (arg == "-h" || arg == "--help") {
+            print_help();
+            return 0;
+        }
+        if (arg == "-V" || arg == "--version") {
+            print_version();
+            return 0;
+        }
+    }
+
     struct BSSettings cfg = load_settings();
     struct BSContext ctx = parse_args(argc, argv);
     if (argc >= 3 && std::string(argv[1]) == "init") {

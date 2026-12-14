@@ -16,6 +16,9 @@ jobs:
     steps:
       - name: Checkout Source Code
         uses: actions/checkout@v4
+        with:
+          # Needed for `git describe` version embedding in CMake.
+          fetch-depth: 0
 
       - name: Check shell syntax
         run: |
@@ -42,6 +45,9 @@ jobs:
 
       - name: Smoke test
         run: |
+          ./build/beautiful_shell --help | grep -qi usage
+          ./build/beautiful_shell --version | grep -Eq 'beautiful_shell v[0-9]'
           ./build/beautiful_shell --shell bash --time 0 --pipestatus 0 --jobs 0 --shlvl 1 >/dev/null
+          ./build/beautiful_shell --shell zsh --time 0 --pipestatus 0 --jobs 0 --shlvl 1 >/dev/null
           ./build/beautiful_shell --shell bash --time bogus --shlvl bogus >/dev/null
           ./build/beautiful_shell init bash | grep -q beautiful_shell_set_ps1

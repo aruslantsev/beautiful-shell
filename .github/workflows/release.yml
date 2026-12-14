@@ -24,6 +24,8 @@ jobs:
     steps:
       - name: Checkout Source Code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Configure and Build (static, musl via Alpine)
         run: |
@@ -60,6 +62,8 @@ jobs:
     steps:
       - name: Checkout Source Code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Cache CMake dependencies
         uses: actions/cache@v4
@@ -100,6 +104,8 @@ jobs:
     steps:
       - name: Checkout Source Code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Build natively inside FreeBSD VM
         uses: vmactions/freebsd-vm@v1

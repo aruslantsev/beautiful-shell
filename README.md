@@ -85,7 +85,7 @@ battery_hide_percent = 80   # Hide the battery block if charged above this thres
 #### The `[prompt]` Section
 * `theme` *(string)*: Sets the base palette. Modules map specific color profiles based on `"dark"` and `"light"` terminal backgrounds. `"custom"` (and any other value) currently uses the dark palette.
 * `use_colors` *(boolean)*: Toggles global ANSI escape sequences. Set to `false` if your terminal environment doesn't support color formatting.
-* `show_root_username` *(boolean)*: Defaults to `false`. When running a root shell, the string username can be hidden to save screen space, relying solely on the red `#` prompt symbol instead.
+* `show_root_username` *(boolean)*: Defaults to `false`. When running a root shell, the username is omitted and only the hostname is shown (plus the red `#` prompt symbol).
 * `time_threshold` *(float)*: If a command takes longer than this value to execute, the utility calculates the runtime and prefixes your prompt with a human-readable timer (e.g., `[1.5s]` or `[2h15m5s]`).
 
 #### The `[shell]` Section
