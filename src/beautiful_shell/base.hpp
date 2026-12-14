@@ -86,9 +86,7 @@ public:
         }
         std::string hostname = get_hostname();
 
-        std::string identity = username.empty()
-            ? hostname
-            : username + "@" + hostname;
+        std::string identity = username.empty() ? hostname : username + "@" + hostname;
 
         std::string active_color = pick_theme_color(cfg, color_dark, color_light);
         if (uid == 0) active_color = color_root;
