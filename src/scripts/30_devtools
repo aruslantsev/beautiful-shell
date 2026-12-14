@@ -18,12 +18,11 @@ if [ "${_BS_CONDA_INIT:-0}" -eq 1 ]; then
 				eval "$("${_bs_conda_bin}" shell."${_BS_SHELL_NAME}" hook)"
 				conda deactivate
 
-				if [ -f "${HOME}/.condarc" ]; then
-					if ! grep -i "changeps1:[[:space:]]*false" "${HOME}/.condarc" > /dev/null; then
-						conda config --set changeps1 False
-					fi
-				else
-					__bs_print_warn "${HOME}/.condarc is missing; setting changeps1 False"
+				if [ ! -f "${HOME}/.condarc" ] || \
+					! grep -qi "changeps1:[[:space:]]*false" "${HOME}/.condarc"
+				then
+					[ -f "${HOME}/.condarc" ] || \
+						__bs_print_warn "${HOME}/.condarc is missing; setting changeps1 False"
 					conda config --set changeps1 False
 				fi
 			fi

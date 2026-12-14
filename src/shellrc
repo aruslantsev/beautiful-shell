@@ -39,15 +39,12 @@ if [ -n "${_BS_SHELL_NAME}" ]; then  # Supported shell. Can't use exit here
 			fi
 		}
 
-		__bs_source_module "${_BS_PATH_PREFIX}/scripts/messages"
-		__bs_source_module "${_BS_PATH_PREFIX}/scripts/initialize"
-		__bs_source_module "${_BS_PATH_PREFIX}/scripts/00_path"
-		__bs_source_module "${_BS_PATH_PREFIX}/scripts/02_aliases"
-		__bs_source_module "${_BS_PATH_PREFIX}/scripts/03_environment"
-		__bs_source_module "${_BS_PATH_PREFIX}/scripts/10_ssh-agent"
-		__bs_source_module "${_BS_PATH_PREFIX}/scripts/20_history"
-		__bs_source_module "${_BS_PATH_PREFIX}/scripts/30_devtools"
-
+		for _bs_mod in messages initialize 00_path 02_aliases 03_environment \
+			10_ssh-agent 20_history 30_devtools
+		do
+			__bs_source_module "${_BS_PATH_PREFIX}/scripts/${_bs_mod}"
+		done
+		unset _bs_mod
 		unset -f __bs_source_module 2>/dev/null || true
 	fi
 fi

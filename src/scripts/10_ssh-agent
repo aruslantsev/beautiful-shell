@@ -1,21 +1,18 @@
 if [ "${_BS_RUN_SSH_AGENT:-0}" -eq 1 ]; then
-	_bs_ssh_ok=1
-
 	if [ ! -d "${HOME}/.ssh" ]; then
 		__bs_print_info "Creating ${HOME}/.ssh (mode 700)"
 		if ! mkdir -p -m 700 "${HOME}/.ssh"; then
 			__bs_print_err "Could not create ${HOME}/.ssh; ssh-agent failed to start"
-			_bs_ssh_ok=0
 		fi
 	fi
 
-	if [ "${_bs_ssh_ok}" -eq 1 ]; then
+	if [ -d "${HOME}/.ssh" ]; then
 		unset SSH_ASKPASS
 		SOCKET="${HOME}/.ssh/ssh-agent.sock"
 		PIDFILE="${HOME}/.ssh/ssh-agent.pid"
 
-		_bs_agent_alive=0
 		_bs_saved_pid=""
+		_bs_agent_alive=0
 		if [ -f "$PIDFILE" ]; then
 			_bs_saved_pid=$(tr -d ' \t\r\n' < "$PIDFILE" 2>/dev/null || true)
 			if [ -n "${_bs_saved_pid}" ] && kill -0 "${_bs_saved_pid}" 2>/dev/null; then
@@ -23,34 +20,32 @@ if [ "${_BS_RUN_SSH_AGENT:-0}" -eq 1 ]; then
 			fi
 		fi
 
-		if [ "${_bs_agent_alive}" -eq 0 ]; then
-			if [ -S "$SOCKET" ] || [ -f "$PIDFILE" ]; then
+		# Repair: reuse only when live PID + socket; otherwise clear and restart.
+		if [ "${_bs_agent_alive}" -eq 1 ] && [ -S "$SOCKET" ]; then
+			export SSH_AUTH_SOCK="$SOCKET"
+			export SSH_AGENT_PID="${_bs_saved_pid}"
+		else
+			if [ "${_bs_agent_alive}" -eq 1 ]; then
+				_bs_comm=$(ps -p "${_bs_saved_pid}" -o comm= 2>/dev/null || true)
+				case "${_bs_comm}" in
+					*ssh-agent*)
+						__bs_print_warn "ssh-agent pid ${_bs_saved_pid} is alive but socket $SOCKET is missing; stopping it."
+						kill "${_bs_saved_pid}" 2>/dev/null || true
+						sleep 1
+						if kill -0 "${_bs_saved_pid}" 2>/dev/null; then
+							kill -9 "${_bs_saved_pid}" 2>/dev/null || true
+						fi
+						;;
+					*)
+						__bs_print_warn "Pid ${_bs_saved_pid} from ${PIDFILE} is not ssh-agent (${_bs_comm:-unknown}); not killing."
+						;;
+				esac
+				unset _bs_comm
+			elif [ -S "$SOCKET" ] || [ -f "$PIDFILE" ]; then
 				__bs_print_warn "Stale ssh-agent socket/pid for $SOCKET; removing."
-				rm -f "$SOCKET" "$PIDFILE"
 			fi
-		elif [ ! -S "$SOCKET" ]; then
-			# Live PID but no socket: agent is useless; stop it before we recreate.
-			_bs_comm=$(ps -p "${_bs_saved_pid}" -o comm= 2>/dev/null || true)
-			case "${_bs_comm}" in
-				*ssh-agent*)
-					__bs_print_warn "ssh-agent pid ${_bs_saved_pid} is alive but socket $SOCKET is missing; stopping it."
-					kill "${_bs_saved_pid}" 2>/dev/null || true
-					sleep 1
-					if kill -0 "${_bs_saved_pid}" 2>/dev/null; then
-						kill -9 "${_bs_saved_pid}" 2>/dev/null || true
-					fi
-					;;
-				*)
-					__bs_print_warn "Pid ${_bs_saved_pid} from ${PIDFILE} is not ssh-agent (${_bs_comm:-unknown}); not killing."
-					;;
-			esac
 			rm -f "$SOCKET" "$PIDFILE"
-			_bs_agent_alive=0
-			_bs_saved_pid=""
-			unset _bs_comm
-		fi
 
-		if [ "${_bs_agent_alive}" -eq 0 ]; then
 			__bs_print_info "Starting ssh-agent"
 			# OpenSSH prints bourne exports; keep SSH_AGENT_PID from eval and persist it.
 			if ! eval "$(ssh-agent -a "$SOCKET")"; then
@@ -73,12 +68,8 @@ if [ "${_BS_RUN_SSH_AGENT:-0}" -eq 1 ]; then
 				grep "AddKeysToAgent[[:space:]]yes" "${HOME}/.ssh/config" > /dev/null || \
 					__bs_print_info 'Insert "AddKeysToAgent yes" into your ~/.ssh/config'
 			fi
-		else
-			export SSH_AUTH_SOCK="$SOCKET"
-			export SSH_AGENT_PID="${_bs_saved_pid}"
 		fi
 
 		unset SOCKET PIDFILE _bs_agent_alive _bs_saved_pid
 	fi
-	unset _bs_ssh_ok
 fi
