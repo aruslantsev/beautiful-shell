@@ -29,10 +29,25 @@ if [ "${_BS_RUN_SSH_AGENT:-0}" -eq 1 ]; then
 				rm -f "$SOCKET" "$PIDFILE"
 			fi
 		elif [ ! -S "$SOCKET" ]; then
-			__bs_print_warn "ssh-agent pid ${_bs_saved_pid} is alive but socket $SOCKET is missing; clearing pid file."
-			rm -f "$PIDFILE"
+			# Live PID but no socket: agent is useless; stop it before we recreate.
+			_bs_comm=$(ps -p "${_bs_saved_pid}" -o comm= 2>/dev/null || true)
+			case "${_bs_comm}" in
+				*ssh-agent*)
+					__bs_print_warn "ssh-agent pid ${_bs_saved_pid} is alive but socket $SOCKET is missing; stopping it."
+					kill "${_bs_saved_pid}" 2>/dev/null || true
+					sleep 1
+					if kill -0 "${_bs_saved_pid}" 2>/dev/null; then
+						kill -9 "${_bs_saved_pid}" 2>/dev/null || true
+					fi
+					;;
+				*)
+					__bs_print_warn "Pid ${_bs_saved_pid} from ${PIDFILE} is not ssh-agent (${_bs_comm:-unknown}); not killing."
+					;;
+			esac
+			rm -f "$SOCKET" "$PIDFILE"
 			_bs_agent_alive=0
 			_bs_saved_pid=""
+			unset _bs_comm
 		fi
 
 		if [ "${_bs_agent_alive}" -eq 0 ]; then

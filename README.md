@@ -143,7 +143,7 @@ The framework attempts to discover and source custom user-space dotfiles seamles
 * **Condition:** Activates if `_BS_RUN_SSH_AGENT=1` (set by `beautiful_shell init` from config; without init the script default is off).
 * **Features:**
   * **Home bootstrap:** Creates `~/.ssh` with mode `700` when missing instead of failing outright.
-  * **Dead Descriptor Guard:** Automatically detects and purges orphaned `~/.ssh/ssh-agent.sock` / `~/.ssh/ssh-agent.pid` if the recorded process is gone.
+  * **Dead Descriptor Guard:** Purges orphaned `~/.ssh/ssh-agent.sock` / `~/.ssh/ssh-agent.pid`. If the pidfile points at a live `ssh-agent` but the socket is gone, that process is stopped (TERM, then KILL) before a fresh agent is started.
   * **Persistent Shared Sock:** Links all split shells, multiplexer windows (`tmux`/`screen`), and active parent contexts to a single, static UNIX socket. After `ssh-agent -a`, the PID from OpenSSH’s `eval` output is stored in `~/.ssh/ssh-agent.pid` so later sessions can reuse both `SSH_AUTH_SOCK` and `SSH_AGENT_PID` without `pgrep`.
   * **Config Auditor:** Automatically checks your `~/.ssh/config` architecture and alerts you with a warning if the `AddKeysToAgent yes` parameter is missing.
 
